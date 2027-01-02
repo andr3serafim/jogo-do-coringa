@@ -31,7 +31,8 @@ export function LuckPanel({ names, extra, discardable, deciding, disabled, notic
   if (!deciding) {
     return (
       <section aria-label={label} className="flex flex-col gap-2 text-papel">
-        <p className="text-sm leading-snug">{extra ? extraWaitingText(names.opponent, extra) : luckWaitingText(names.opponent)}</p>
+        {/* A numérica da Compra extra: a frase é só do leitor de tela (pedido do autor, 2027-01-02). */}
+        <p className={extra?.kind === 'NUM' ? 'sr-only' : 'text-sm leading-snug'}>{extra ? extraWaitingText(names.opponent, extra) : luckWaitingText(names.opponent)}</p>
       </section>
     );
   }
@@ -45,7 +46,8 @@ export function LuckPanel({ names, extra, discardable, deciding, disabled, notic
     >
       <div className="pc:min-w-0 pc:px-3 pc:text-center">
         <p className="font-bold leading-snug">{label}</p>
-        <p className="text-sm leading-snug">{extra ? extraPanelText(extra, discardable) : LUCK_PANEL_TEXT}</p>
+        {/* A numérica da Compra extra: a frase é só do leitor de tela (pedido do autor, 2027-01-02). */}
+        <p className={extra?.kind === 'NUM' ? 'sr-only' : 'text-sm leading-snug'}>{extra ? extraPanelText(extra, discardable) : LUCK_PANEL_TEXT}</p>
       </div>
       <div data-botoes-principais className="botoes-linha pc:col-start-2 pc:row-start-1 pc:justify-self-center">
         <TileButton tone="especial" wide label={extra ? EXTRA_CHOOSE_LABEL : LUCK_CHOOSE_LABEL} icon={extra ? <ExtraDrawIcon className={MAIN_ICON} /> : <ResurrectIcon className={MAIN_ICON} />} disabled={disabled} onClick={onChoose} />

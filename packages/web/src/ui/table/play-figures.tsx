@@ -131,6 +131,26 @@ export function BlueShield() {
   );
 }
 
+/** A lápide do cemitério: a pedra com espessura e a cruz de ouro em relevo, na terra. */
+export function Tombstone() {
+  return (
+    <g data-traco="lapide">
+      <path d="M4.6 20.6V9.4C4.6 5 7.6 2.2 11.6 2.2S18.6 5 18.6 9.4v11.2Z" transform="translate(1.2 0)" fill={INK} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M4.6 20.6V9.4C4.6 5 7.6 2.2 11.6 2.2S18.6 5 18.6 9.4v11.2Z" fill={INK} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M4.6 20.6V9.4C4.6 5 7.6 2.2 11.6 2.2S18.6 5 18.6 9.4v11.2Z" transform="translate(1.2 0)" fill="#3b342e" />
+      <path d="M4.6 20.6V9.4C4.6 5 7.6 2.2 11.6 2.2S18.6 5 18.6 9.4v11.2Z" fill="#a79d90" />
+      <path d="M11.6 2.2c4 0 7 2.8 7 7.2v11.2h-7Z" fill="#82786c" />
+      <path d="M6.6 20V9.6c0-3.2 2.1-5.3 5-5.3s5 2.1 5 5.3V20" stroke="#5d544c" strokeWidth=".8" />
+      <path d="M5.2 15.5V9.4c0-4 2.6-6.5 6.1-6.6" stroke="#e8e0d2" strokeWidth=".8" strokeLinecap="round" />
+      <path d="M11.6 7.2v9.4M8.3 10.3h6.6" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M11.6 7.2v9.4M8.3 10.3h6.6" stroke={GOLD} strokeWidth="2" strokeLinecap="round" />
+      <path d="M11.15 7.3v8.8M8.4 9.85h6.2" stroke={GOLD_LIGHT} strokeWidth=".55" strokeLinecap="round" />
+      <path d="M1.2 22.6c.3-2 2.2-2.9 4.2-2.6 1.2-1.1 3.2-1.2 4.5-.3 1.6-1 3.6-.9 4.9.2 1.5-.8 3.3-.6 4.4.4 1.9-.2 3.3.7 3.6 2.3Z" fill="#6b3f1f" stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M2.6 21.7c.6-.9 1.7-1.1 3-.9M10.2 20.6c1.2-.6 2.6-.5 3.7.3" stroke="#a8713f" strokeWidth=".6" strokeLinecap="round" />
+    </g>
+  );
+}
+
 const TEETH = [3.9, 7.1, 10.35, 13.65, 16.9, 20.1];
 const TOOTH_TIP = [6, 7.6, 8.4, 8.4, 7.6, 6];
 const TOOTH_HALF = 1.62;

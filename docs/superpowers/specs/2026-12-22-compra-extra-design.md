@@ -54,6 +54,10 @@ Regras 24: chave `extraDrawWindow`, fase `EXTRA_DRAW` e `PROTOCOL_VERSION` 10. R
   Ressurreição) ou a rodada. Uma fase própria, e não um caso da `RESURRECTION`: o TypeScript aponta cada lugar que precisa tratá-la.
 - Sala: 15 s, o tempo da Ressurreição. A chave da época leva quantas compras restam: um J ou uma Q comprados passam direto de uma janela à outra.
 - Mesa: o botão "Compra extra" na barra (no turno) ou no `ExtraDrawPanel` (na janela, com Dispensar), e o painel e o diálogo do Slot, com a escolha da fileira.
+  Na escolha da numérica (o autor, 2027-01-02: "Remova os textos pequenos e explicativos, deixe os botões um ao lado do outro com artes intuitivas
+  mantendo a identidade do jogo"), a carta comprada em cima e os destinos lado a lado, também no celular em pé: a espada (Ataque), o escudo
+  (Defesa) e a lápide (Descartar), só com a arte e o nome. A carta que sai e o total ficam no nome acessível; a fileira protegida pela quadra
+  aparece barrada, com o cadeado, e explica no toque.
 - Bots: usam sempre, antes da Ressurreição, e põem a numérica onde a mesa ganha mais; com as duas cheias, descartam a que a pioraria (regras 29).
 
 ## Os três efeitos (pedido do autor, 2026-12-22, depois da regra)

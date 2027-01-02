@@ -27,6 +27,18 @@ const bought = (card: NumCard | SpecialCard, player: 'p1' | 'p2' = 'p1', self: V
   phase: { kind: 'LUCK_SLOT', player, card, resume: { kind: 'ATTACK_MAIN', player }, source: 'EXTRA_DRAW' },
 });
 
+/** Os botões da escolha da numérica: as fileiras e, com as duas cheias, o Descartar. */
+const destinations = () => within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Destinos' })).getAllByRole('button');
+/** O que a janela mostra escrito: sem o que é só do leitor de tela e sem a carta, que é desenho. */
+const written = (): string[] => {
+  const copy = screen.getByRole('dialog').cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('.sr-only, [data-card-id], [data-selo-barrado]').forEach((el) => el.remove());
+  const walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+  const texts: string[] = [];
+  while (walk.nextNode()) if (walk.currentNode.textContent!.trim() !== '') texts.push(walk.currentNode.textContent!.trim());
+  return texts;
+};
+
 describe('Compra extra', () => {
   it('o botão aparece no meu turno só com a trinca que vale, e manda EXTRA_DRAW', async () => {
     const m = mount(TRIO);
@@ -77,7 +89,7 @@ describe('Compra extra', () => {
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByRole('heading', { name: 'Compra extra' })).toBeInTheDocument();
     expect(dialog.getByText('Você comprou 9♥. Escolha a fileira dela.')).toBeInTheDocument();
-    const rows = within(dialog.getByRole('list', { name: 'Fileiras' })).getAllByRole('button');
+    const rows = destinations();
     expect(rows).toHaveLength(2);
     await m.user.click(rows[1]!);
     expect(acts(m)).toEqual([{ type: 'PLACE_EXTRA', row: 'DEF' }]);
@@ -85,13 +97,15 @@ describe('Compra extra', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('com as duas cheias, cada fileira diz a carta que sai; a protegida pela quadra não se oferece', () => {
-    mount(bought(nine, 'p1', { attackRow: [7, 7, 7, 8, 2, 3, 4], defenseRow: [8, 2, 3, 5, 5, 5, 5] }));
-    const dialog = within(screen.getByRole('dialog'));
-    const rows = within(dialog.getByRole('list', { name: 'Fileiras' })).getAllByRole('button');
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.closest('li')).toHaveTextContent(/4/);
-    expect(dialog.getByText(/quadra/i)).toBeInTheDocument();
+  it('com as duas cheias, o nome de cada fileira diz a carta que sai e o total; a protegida pela quadra fica barrada e explica no toque', async () => {
+    const m = mount(bought(nine, 'p1', { attackRow: [7, 7, 7, 8, 2, 3, 4], defenseRow: [8, 2, 3, 5, 5, 5, 5] }));
+    const [attack, defense] = destinations();
+    expect(attack).toHaveAccessibleName(/^Ataque no lugar de 4., que vai ao cemitério · total \d+ → \d+$/);
+    expect(defense).toHaveAccessibleName(/^Defesa .*5., é da quadra e não sai$/);
+    expect(defense).toHaveAttribute('aria-disabled', 'true');
+    await m.user.click(defense!);
+    expect(acts(m)).toEqual([]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   describe('descartar a comprada (regras 29)', () => {
@@ -101,24 +115,30 @@ describe('Compra extra', () => {
       const m = mount(bought(nine, 'p1', FULL));
       const dialog = within(screen.getByRole('dialog'));
       expect(dialog.getByText('Você comprou 9♥. Escolha a fileira dela ou descarte.')).toBeInTheDocument();
-      expect(within(dialog.getByRole('list', { name: 'Fileiras' })).getAllByRole('button')).toHaveLength(2);
+      expect(destinations()).toHaveLength(3);
       await m.user.click(dialog.getByRole('button', { name: 'Descartar 9♥ vai ao cemitério, e nada muda na mesa' }));
       expect(acts(m)).toEqual([{ type: 'DISCARD_EXTRA' }]);
       expect(applyAction(m.game, 'p1', acts(m)[0]!).ok).toBe(true);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('o painel de baixo também fala do descarte', async () => {
+    it('o painel de baixo fala do descarte só ao leitor de tela', async () => {
       const m = mount(bought(nine, 'p1', FULL));
       await m.user.keyboard('{Escape}');
-      expect(screen.getByRole('region', { name: 'Compra extra' })).toHaveTextContent('Você comprou 9♥. Escolha a fileira dela ou descarte.');
+      const panel = within(screen.getByRole('region', { name: 'Compra extra' }));
+      expect(panel.getByText('Você comprou 9♥. Escolha a fileira dela ou descarte.')).toHaveClass('sr-only');
     });
 
-    it('com a última de uma fileira na quadra, ficam a outra fileira e o Descartar', () => {
+    it('a janela não traz texto explicativo: só os nomes, com a arte de cada destino (autor, 2027-01-02)', () => {
+      mount(bought(nine, 'p1', FULL));
+      expect(written()).toEqual(['Compra extra', 'Fechar', 'Ataque', 'Defesa', 'Descartar']);
+      expect(destinations().map((button) => button.querySelector('svg')?.getAttribute('data-arte'))).toEqual(['espada-de-prata', 'escudo-azul', 'lapide']);
+    });
+
+    it('com a última de uma fileira na quadra, o Descartar segue livre ao lado dela', () => {
       mount(bought(nine, 'p1', { ...FULL, defenseRow: [8, 2, 3, 5, 5, 5, 5] }));
-      const dialog = within(screen.getByRole('dialog'));
-      expect(within(dialog.getByRole('list', { name: 'Fileiras' })).getAllByRole('button')).toHaveLength(1);
-      expect(dialog.getByRole('button', { name: /^Descartar/ })).toBeInTheDocument();
+      expect(destinations().map((button) => button.getAttribute('aria-disabled'))).toEqual([null, 'true', null]);
+      expect(written()).toEqual(['Compra extra', 'Fechar', 'Ataque', 'Defesa', 'Descartar']);
     });
 
     it.each([
@@ -356,6 +376,7 @@ describe('Compra extra', () => {
   it.each([
     ['na escolha da fileira', bought(nine)],
     ['na escolha com o Descartar', bought(nine, 'p1', { attackRow: [7, 7, 7, 8, 2, 3, 9], defenseRow: [8, 2, 3, 5, 5, 4, 6] })],
+    ['na escolha com uma fileira barrada', bought(nine, 'p1', { attackRow: [7, 7, 7, 8, 2, 3, 9], defenseRow: [8, 2, 3, 5, 5, 5, 5] })],
     ['na janela do Equipar', { ...TRIO, round: 4, phase: { kind: 'EXTRA_DRAW', player: 'p1' } } satisfies ViewSpec],
   ])('sem violações sérias de acessibilidade %s', async (_, spec) => {
     const m = mount(spec);
