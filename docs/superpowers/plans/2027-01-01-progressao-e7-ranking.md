@@ -1,6 +1,6 @@
 # E7 da progressão: o ranking
 
-> **Para quem executa:** SUB-SKILL OBRIGATÓRIA: superpowers:executing-plans. Os passos usam `- [ ]`.
+> **Para quem executa:** SUB-SKILL OBRIGATÓRIA: superpowers:executing-plans. Os passos usam `- [x]`.
 
 **Objetivo:** quem está na conta vê quem mais vence na semana e no geral, e quem tem mais nível; se quiser, aparece nas listas e disputa o pódio da semana.
 
@@ -101,9 +101,9 @@ Com `GUEST`, `TRAINING` ou o par acima do limite, sempre 0. `pair_spent` é lida
 
 - A migração preenche as linhas que já existem: em `WIN` e `LOSS` de `PEOPLE`, conta a que deu XP; em `LEFT` e `LEFT_FREE`, refaz a conta do par com os recibos `NORMAL` do mesmo dia que acabaram antes dela.
 
-- [ ] **Testes que falham** (`ranking.test.ts`): cada linha da tabela; contra convidado, as quatro → 0; A vence B três vezes → a 4ª partida vale 0 para os dois, seja vitória, derrota ou saída; no dia seguinte volta a valer; duas saídas dentro do limite → −1 cada; o recibo que chega atrasado conta no dia em que a partida acabou.
-- [ ] **Teste que falha, o preenchimento:** um banco com as migrações até a dos convites, as partidas acima já pagas, e só então a migração nova: as linhas ficam iguais às de um banco que nasceu com ela. `Bank.open` ganha `{ until?: string }` e `apply(file)` para isto.
-- [ ] Rodar `pnpm --filter @coringa/server exec vitest run test/bank/ranking.test.ts`. Esperado: falha, "column \"ranked\" does not exist". Escrever, ver passar com `xp.test.ts`. Commit.
+- [x] **Testes que falham** (`ranking.test.ts`): cada linha da tabela; contra convidado, as quatro → 0; A vence B três vezes → a 4ª partida vale 0 para os dois, seja vitória, derrota ou saída; no dia seguinte volta a valer; duas saídas dentro do limite → −1 cada; o recibo que chega atrasado conta no dia em que a partida acabou.
+- [x] **Teste que falha, o preenchimento:** um banco com as migrações até a dos convites, as partidas acima já pagas, e só então a migração nova: as linhas ficam iguais às de um banco que nasceu com ela. `Bank.open` ganha `{ until?: string }` e `apply(file)` para isto.
+- [x] Rodar `pnpm --filter @coringa/server exec vitest run test/bank/ranking.test.ts`. Esperado: falha, "column \"ranked\" does not exist". Escrever, ver passar com `xp.test.ts`. Commit.
 
 ### Tarefa 2: as três listas
 
@@ -139,11 +139,11 @@ private.week_played(week date) returns integer   -- contas que jogaram online ne
 - `rank_start` é a segunda depois do menor `since` com `rank_on` em 1. Ligado à mão numa linha sem data (`-infinity`), é nula e o ranking não abre, em vez de fechar semanas desde o começo dos tempos.
 - `week_played` conta quem tem linha em `PEOPLE` ou `GUEST` com `reason` diferente de `NO_RESULT`, também quem não aparece.
 
-- [ ] **Teste que falha, o relógio:** nenhuma função nova de `private` tem `now()` ou `clock_timestamp()` no corpo, fora `rank_now` e `admin_rename`, que lê o prazo dos apelidos (conferir em `pg_proc`).
-- [ ] **Testes que falham, a ordem:** cada desempate, nas três listas, com as contas criadas na ordem contrária; empate completo → a mesma ordem em duas leituras.
-- [ ] **Testes que falham, quem aparece:** escondida, tirada, bloqueada e sem apelido não saem em `rank_list`, e a numeração não pula; `rank_place` da escondida é o lugar que teria, e o dos outros não muda por causa dela; só derrotas → sem lugar.
-- [ ] **Testes que falham, a semana:** domingo 23h59 e segunda 0h de Brasília caem em semanas diferentes; ligado numa segunda às 10h → começa na outra; ligado, desligado e religado → a primeira data fica; `-infinity` → `rank_open` falso; nove contas e dez; treino, abandonada pelos dois e a mesma conta duas vezes não somam.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Teste que falha, o relógio:** nenhuma função nova de `private` tem `now()` ou `clock_timestamp()` no corpo, fora `rank_now` e `admin_rename`, que lê o prazo dos apelidos (conferir em `pg_proc`).
+- [x] **Testes que falham, a ordem:** cada desempate, nas três listas, com as contas criadas na ordem contrária; empate completo → a mesma ordem em duas leituras.
+- [x] **Testes que falham, quem aparece:** escondida, tirada, bloqueada e sem apelido não saem em `rank_list`, e a numeração não pula; `rank_place` da escondida é o lugar que teria, e o dos outros não muda por causa dela; só derrotas → sem lugar.
+- [x] **Testes que falham, a semana:** domingo 23h59 e segunda 0h de Brasília caem em semanas diferentes; ligado numa segunda às 10h → começa na outra; ligado, desligado e religado → a primeira data fica; `-infinity` → `rank_open` falso; nove contas e dez; treino, abandonada pelos dois e a mesma conta duas vezes não somam.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 3: a semana se fecha, e o pódio paga
 
@@ -176,11 +176,11 @@ public.dismiss_podium(week date) returns void   -- a pessoa viu a janela daquela
 - `apply_podiums` paga com `deliver`, fonte `podio:<semana>:<lugar>`, motivo `PODIUM`, numa linha só. Entra na linha só o item que a pessoa não tem na hora: a Coleira não acumula. Com `coins_on` em 0, espera.
 - `from`, `to` e `until` são dias: a semana vencida e o domingo em que a peça some.
 
-- [ ] **Testes que falham, fechar** (`podium.test.ts`): às 0h09 de segunda nada fecha, e às 0h10, sim; nove contas → fechada, sem pódio; dez → três lugares; dez contas e só dois que aparecem com vitória → dois lugares; duas semanas sem visita → as duas fecham, cada uma com os números dela, e a mais velha paga sem mostrar a peça; chamar duas vezes → nada muda; recibo de domingo
+- [x] **Testes que falham, fechar** (`podium.test.ts`): às 0h09 de segunda nada fecha, e às 0h10, sim; nove contas → fechada, sem pódio; dez → três lugares; dez contas e só dois que aparecem com vitória → dois lugares; duas semanas sem visita → as duas fecham, cada uma com os números dela, e a mais velha paga sem mostrar a peça; chamar duas vezes → nada muda; recibo de domingo
   que chega na terça → o pódio fica, e o Geral soma; desligado no domingo à noite e religado na quarta → sem pódio; `rank_goal` apagado → `my_progress` responde, com aviso.
-- [ ] **Testes que falham, pagar:** 100, 60 e 30 com a Coleira; duas perguntas → um pagamento; segundo pódio → só os guizos; guizos desligados → nada, e ao ligar, paga; `podium_prizes` estragado → `my_progress`, `my_wallet`, `turn_card` e `buy` respondem, com aviso, e consertado, paga; quem se escondeu depois recebe do mesmo jeito; a Coleira não conta para o Colecionador; `place` no extrato.
-- [ ] **Testes que falham, a peça:** aparece em `my_progress` e no perfil aberto por um amigo; some ao desligar a chave, ao ser tirada e ao ser bloqueada, e volta ao religar; some na segunda seguinte; `seen` depois de `dismiss_podium`; dispensar a semana velha, de uma aba esquecida aberta, não cala a nova; conta excluída → o lugar fica vago, e ninguém sobe; `rank_on` em 0 → `ranking` falso e `podium` nulo.
-- [ ] Ver falhar, escrever, ver passar com `progress`, `wallet` e `friend-profile`. Commit.
+- [x] **Testes que falham, pagar:** 100, 60 e 30 com a Coleira; duas perguntas → um pagamento; segundo pódio → só os guizos; guizos desligados → nada, e ao ligar, paga; `podium_prizes` estragado → `my_progress`, `my_wallet`, `turn_card` e `buy` respondem, com aviso, e consertado, paga; quem se escondeu depois recebe do mesmo jeito; a Coleira não conta para o Colecionador; `place` no extrato.
+- [x] **Testes que falham, a peça:** aparece em `my_progress` e no perfil aberto por um amigo; some ao desligar a chave, ao ser tirada e ao ser bloqueada, e volta ao religar; some na segunda seguinte; `seen` depois de `dismiss_podium`; dispensar a semana velha, de uma aba esquecida aberta, não cala a nova; conta excluída → o lugar fica vago, e ninguém sobe; `rank_on` em 0 → `ranking` falso e `podium` nulo.
+- [x] Ver falhar, escrever, ver passar com `progress`, `wallet` e `friend-profile`. Commit.
 
 ### Tarefa 4: o que a tela lê
 
@@ -205,11 +205,11 @@ public.set_ranking(shown boolean) returns jsonb   -- a mesma resposta
 - `closing` só é verdadeiro se há um pódio a caminho: a semana passada é de `rank_start` em diante, ainda não está em `rank_weeks`, `rank_on` valia 1 quando ela acabou e `week_played` chegou a `rank_goal`. Sem isso, prometeria um pódio que não vem.
 - `my_ranking` faz `close_weeks`, depois `apply_pending`, e então lê. `set_ranking` faz `close_weeks` **antes** de travar o perfil e de mudar a chave, e marca `rank_asked_at` na primeira vez. Com `rank_out_at`, não muda nada e responde como está. `shown` nulo → `22023`.
 
-- [ ] **Testes que falham, as fases:** antes da primeira segunda; nove e dez contas; a semana nova começa fechada, e o Geral segue aberto; `closing` falso na primeira semana e às 0h05 com nove contas, verdadeiro às 0h05 com dez e falso às 0h10; em lista fechada, nenhum apelido de outra pessoa no JSON.
-- [ ] **Testes que falham, o segredo:** com dez contas, três escondidas, procurar no JSON inteiro: nenhum uuid, nenhum apelido de escondida, nenhuma chave `losses` fora de `me`, nenhum XP. As respostas a uma pessoa com o lugar do pódio escondido e com ele nunca ganho são iguais (`toEqual`).
-- [ ] **Testes que falham, a chave:** ligada na segunda às 9h, antes de qualquer visita → o pódio não a tem; "Agora não" → `asked` verdadeiro e `shown` falso; tirada → `set_ranking(true)` não a põe; 51 pessoas → 50 linhas, `total` 51 e o próprio lugar certo; sem apelido → `named` falso; visitante → `42501`; bloqueada → `BLOCK`; desligado → nulo nas duas; `rank_goal` apagado com a semana por fechar → `set_ranking` falha, e a chave fica como estava.
-- [ ] **Medir:** 200 contas e 50 mil linhas em `xp_log`. Esperado: `my_ranking` abaixo de 300 ms no PGlite. Acima disso, parar e rever a conta antes de seguir.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Testes que falham, as fases:** antes da primeira segunda; nove e dez contas; a semana nova começa fechada, e o Geral segue aberto; `closing` falso na primeira semana e às 0h05 com nove contas, verdadeiro às 0h05 com dez e falso às 0h10; em lista fechada, nenhum apelido de outra pessoa no JSON.
+- [x] **Testes que falham, o segredo:** com dez contas, três escondidas, procurar no JSON inteiro: nenhum uuid, nenhum apelido de escondida, nenhuma chave `losses` fora de `me`, nenhum XP. As respostas a uma pessoa com o lugar do pódio escondido e com ele nunca ganho são iguais (`toEqual`).
+- [x] **Testes que falham, a chave:** ligada na segunda às 9h, antes de qualquer visita → o pódio não a tem; "Agora não" → `asked` verdadeiro e `shown` falso; tirada → `set_ranking(true)` não a põe; 51 pessoas → 50 linhas, `total` 51 e o próprio lugar certo; sem apelido → `named` falso; visitante → `42501`; bloqueada → `BLOCK`; desligado → nulo nas duas; `rank_goal` apagado com a semana por fechar → `set_ranking` falha, e a chave fica como estava.
+- [x] **Medir:** 200 contas e 50 mil linhas em `xp_log`. Esperado: `my_ranking` abaixo de 300 ms no PGlite. Acima disso, parar e rever a conta antes de seguir.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 5: a moderação
 
@@ -239,25 +239,25 @@ public.admin_rank(player uuid, removed boolean) returns jsonb                   
 - `admin_rank`, `admin_block` e `admin_unblock` chamam `close_weeks` antes de mudar. `admin_rank` na própria conta → `22023`.
 - O filtro de palavras é do servidor do jogo e não passa por aqui: quem escolhe é o autor.
 
-- [ ] **Testes que falham** (`moderation.test.ts`, `nicknames.test.ts`, `admin.test.ts`): cada recusa da tabela, e nada mudou depois dela; a troca aparece em `my_progress`, na lista do amigo e em `seat_card`; o antigo → `TAKEN` para a própria pessoa e para outra, também com outra caixa e acento, e também depois de a conta ser excluída; trocar na hora → aceito, e de novo → `TOO_SOON`; quem tinha trocado há 5 dias também pode na hora; a
+- [x] **Testes que falham** (`moderation.test.ts`, `nicknames.test.ts`, `admin.test.ts`): cada recusa da tabela, e nada mudou depois dela; a troca aparece em `my_progress`, na lista do amigo e em `seat_card`; o antigo → `TAKEN` para a própria pessoa e para outra, também com outra caixa e acento, e também depois de a conta ser excluída; trocar na hora → aceito, e de novo → `TOO_SOON`; quem tinha trocado há 5 dias também pode na hora; a
   mesma carta duas vezes → uma carta, um apelido; tirar e pôr de volta com a chave ligada e desligada; tirada na segunda de manhã, antes de alguém fechar a semana → ela ainda estava no pódio, e o lugar aparece vago; XP, guizos e medalhas iguais depois de tudo.
-- [ ] **Medir** `admin_players` com as 200 contas e as 50 mil linhas da Tarefa 4. Esperado: abaixo de 1 s. Acima disso, os lugares são calculados uma vez por página, e não por conta.
-- [ ] Ver falhar, escrever, ver passar. Commit.
+- [x] **Medir** `admin_players` com as 200 contas e as 50 mil linhas da Tarefa 4. Esperado: abaixo de 1 s. Acima disso, os lugares são calculados uma vez por página, e não por conta.
+- [x] Ver falhar, escrever, ver passar. Commit.
 
 ### Tarefa 6: os documentos, a prova e o banco de verdade
 
-- [ ] `supabase/LEIAME.md`, seção "O ranking": as tabelas; ligar e desligar; o que acontece com a semana que acaba desligada; `rank_goal` e `podium_prizes`; ao limpar o banco, apagar `rank_weeks`, que não aponta para conta nenhuma, e inserir outro `rank_since`. `numeros-do-jogo.sql`: quantos aparecem, quantos jogaram em cada semana e quantos pódios, só totais.
-- [ ] Repositório das cópias, numa branch: uma semana fechada, um pódio e um apelido proibido em `test/origem.sql`, os valores em `test/copia.sh` e, em `test/disputa.sh`, ao mesmo tempo, sem nenhum `deadlock detected`:
+- [x] `supabase/LEIAME.md`, seção "O ranking": as tabelas; ligar e desligar; o que acontece com a semana que acaba desligada; `rank_goal` e `podium_prizes`; ao limpar o banco, apagar `rank_weeks`, que não aponta para conta nenhuma, e inserir outro `rank_since`. `numeros-do-jogo.sql`: quantos aparecem, quantos jogaram em cada semana e quantos pódios, só totais.
+- [x] Repositório das cópias, numa branch: uma semana fechada, um pódio e um apelido proibido em `test/origem.sql`, os valores em `test/copia.sh` e, em `test/disputa.sh`, ao mesmo tempo, sem nenhum `deadlock detected`:
   - duas pessoas abrem o jogo na segunda: uma linha em `rank_weeks` e três lugares;
   - a campeã abre duas abas: um pagamento só;
   - uma abre o jogo e outra desliga a chave: o pódio tem a segunda ou não, e nunca um lugar repetido;
   - uma abre o jogo e a terceira colocada exclui a conta: dois ou três lugares, e a exclusão acontece.
 
   Rodar `testes.yml` com a branch da migração. Esperado: verde.
-- [ ] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
-- [ ] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com doze contas de mentira, uma semana jogada, o pódio pago e um apelido trocado. Conferir depois que `private.rank_weeks` não existe, e comparar `ranked` das partidas de verdade com a conta feita à mão.
-- [ ] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `rank_on` em 0, as três tabelas vazias, ninguém com `rank_shown`, e o site no ar abrindo o Início, a Jornada, um perfil e o painel como antes. Verificador de segurança: só "RLS ligada sem regra".
-- [ ] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
+- [x] Advisor, push e PR para a `main`. Esperado: `check` e `e2e` verdes.
+- [x] **Com o sim do autor:** a migração inteira num bloco que termina em erro e se desfaz, com doze contas de mentira, uma semana jogada, o pódio pago e um apelido trocado. Conferir depois que `private.rank_weeks` não existe, e comparar `ranked` das partidas de verdade com a conta feita à mão.
+- [x] `copia.yml`, verde. Aplicar, e renomear o arquivo com o número do banco. Conferir: `rank_on` em 0, as três tabelas vazias, ninguém com `rank_shown`, e o site no ar abrindo o Início, a Jornada, um perfil e o painel como antes. Verificador de segurança: só "RLS ligada sem regra".
+- [x] Outra `copia.yml` e, com ela verde, `ensaio.yml`. Merge dos dois PRs, com o sim do autor.
 
 ---
 

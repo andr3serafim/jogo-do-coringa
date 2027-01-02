@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { Bank } from './bank.ts';
 import { at, crowd, leave, match, player, plays, show, turnOn, WEEKS } from './ranking.ts';
 
-const MIGRATION = '20270102000000_ranking.sql';
+const MIGRATION = '20270102054114_ranking.sql';
 const SAT = '2026-12-26';
 const SUN = '2026-12-27';
 
