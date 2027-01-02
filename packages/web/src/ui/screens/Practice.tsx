@@ -3,6 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { LEARN_LABEL, LEARN_LINE, PLAY_BOT_LABEL, PLAY_BOT_LINE, PRACTICE_LABEL, PRACTICE_LINE } from '../../model/copy.ts';
 import { loadTutorialState, type KeyValueStore } from '../../model/storage.ts';
+import { useBeforeMatch } from '../fullscreen/fullscreen-context.ts';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
 import { TutorialSeal } from '../menu/MiniCard.tsx';
 import { BackHome, followLink, MenuTitle } from '../menu/parts.tsx';
@@ -22,11 +23,13 @@ const BOOK_ICON = (
   </svg>
 );
 
-function Choice({ to, icon, name, line, gold, seal, order }: { to: string; icon: ReactNode; name: string; line: string; gold: boolean; seal: boolean; order: number }) {
+/** `match`: o toque já abre uma partida. */
+function Choice({ to, match = false, icon, name, line, gold, seal, order }: { to: string; match?: boolean; icon: ReactNode; name: string; line: string; gold: boolean; seal: boolean; order: number }) {
+  const before = useBeforeMatch();
   return (
     <a
       href={to}
-      onClick={followLink(to)}
+      onClick={followLink(to, match ? before : undefined)}
       className={`carimbo carimbo-grande menu-escolha ${gold ? 'carimbo-ouro' : 'carimbo-papel'}`}
       data-tom={gold ? 'gold' : 'paper'}
       style={{ '--d': order } as CSSProperties}
@@ -59,7 +62,7 @@ export function Practice({ store }: { store: KeyValueStore }) {
       </MenuTitle>
       <div className="flex flex-col gap-[18px]">
         <Choice to="/treino" icon={BOT_ICON} name={PLAY_BOT_LABEL} line={PLAY_BOT_LINE} gold={false} seal={false} order={1} />
-        <Choice to="/tutorial" icon={BOOK_ICON} name={LEARN_LABEL} line={LEARN_LINE} gold={tutorialPending} seal={tutorialPending} order={2} />
+        <Choice to="/tutorial" match icon={BOOK_ICON} name={LEARN_LABEL} line={LEARN_LINE} gold={tutorialPending} seal={tutorialPending} order={2} />
       </div>
     </MenuScreen>
   );

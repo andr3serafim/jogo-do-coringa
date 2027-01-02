@@ -11,6 +11,7 @@ import { SoundController, browserSoundDeps } from '../sound/controller.ts';
 import { AccountContext } from '../ui/account-context.ts';
 import { attachUiSounds } from '../ui/ui-sounds.ts';
 import { useReducedMotion } from '../ui/anim/useReducedMotion.ts';
+import { FullscreenGate } from '../ui/fullscreen/FullscreenGate.tsx';
 import { InviteWatch } from '../ui/InviteWatch.tsx';
 import type { IntroProps } from '../ui/intro/Intro.tsx';
 import { IntroBoundary } from '../ui/intro/IntroBoundary.tsx';
@@ -178,8 +179,10 @@ export function App({ api: injected, queue, intro = false }: AppProps = {}) {
           {/* O tema e o movimento das telas fora da mesa (rosa ou verde), uma vez para o site inteiro. */}
           <AccountContext value={account}>
             <MenuThemeProvider store={store}>
-              <Routes api={api} queue={queue} store={store} covered={introOpen} arrival={arrival} />
-              <InviteWatch api={api} store={store} covered={introOpen} />
+              <FullscreenGate store={store}>
+                <Routes api={api} queue={queue} store={store} covered={introOpen} arrival={arrival} />
+                <InviteWatch api={api} store={store} covered={introOpen} />
+              </FullscreenGate>
             </MenuThemeProvider>
           </AccountContext>
         </div>

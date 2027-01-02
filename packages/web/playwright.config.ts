@@ -12,7 +12,7 @@ const HOST = '127.0.0.1';
 
 /*
  * O limite de criação de salas do Worker (`CREATE_LIMITER`, no `wrangler.jsonc`) é de 10 por minuto por IP, e o E2E usa um IP só:
- * uma execução cria 25 salas (uma no `amigos.spec.ts`, seis no `amigos-convite.spec.ts`, quatro no `convite.spec.ts`, três no `peleja.spec.ts`, cinco no `nivel.spec.ts`, quatro no `online.spec.ts`, a prévia do link, a partida inteira, o chat e o replay, e uma por tamanho de tela no
+ * uma execução cria 26 salas (uma no `amigos.spec.ts`, uma no `tela-cheia.spec.ts`, seis no `amigos-convite.spec.ts`, quatro no `convite.spec.ts`, três no `peleja.spec.ts`, cinco no `nivel.spec.ts`, quatro no `online.spec.ts`, a prévia do link, a partida inteira, o chat e o replay, e uma por tamanho de tela no
  * `mobile.spec.ts`; o treino e o tutorial jogam contra o bot no próprio navegador e não criam sala). Reaproveitar um servidor
  * já no ar (`reuseExistingServer`) ou repetir tudo (`--repeat-each`) soma salas no mesmo minuto e pode estourar o limite (429
  * ao criar): para repetir, rode a execução inteira de novo, que sobe um servidor com o limitador zerado.
@@ -63,18 +63,18 @@ export default defineConfig({
     // marca no armazenamento a desliga (`introSkipped`, no `storage.ts`), em todo contexto, inclusive os de `browser.newContext()`.
     // Só o `abertura.spec.ts` a tira, para ver a abertura tocar. A mesma marca desliga a abertura com os decks, antes da partida: só o
     // `peleja.spec.ts` a vê. A do tutorial faz de todo contexto alguém que já jogou: sem ela, a mesa online traria as dicas da primeira partida
-    // (`noviceState` a tira).
-    storageState: { cookies: [], origins: [{ origin: `http://${HOST}:${PORT}`, localStorage: [{ name: 'coringa:abertura', value: 'pular' }, { name: 'coringa:tutorial', value: 'skipped' }] }] },
+    // (`noviceState` a tira). A da tela cheia dispensa a pergunta antes de cada partida: só o `tela-cheia.spec.ts` a vê.
+    storageState: { cookies: [], origins: [{ origin: `http://${HOST}:${PORT}`, localStorage: [{ name: 'coringa:abertura', value: 'pular' }, { name: 'coringa:tutorial', value: 'skipped' }, { name: 'coringa:tela-cheia', value: 'never' }] }] },
   },
   projects: [
     {
       name: 'desktop',
-      testMatch: ['abertura.spec.ts', 'online.spec.ts', 'training.spec.ts', 'replay.spec.ts', 'sound.spec.ts', 'tutorial.spec.ts', 'drag.spec.ts', 'layout.spec.ts', 'scenes.spec.ts', 'fluidez.spec.ts', 'moment.spec.ts', 'resurrection.spec.ts', 'extra-draw.spec.ts', 'mausoleum.spec.ts', 'slot.spec.ts', 'power.spec.ts', 'looks.spec.ts', 'menu-verde.spec.ts', 'blocked.spec.ts', 'skill-tip.spec.ts', 'effects.spec.ts', 'busca.spec.ts', 'peleja.spec.ts', 'conta.spec.ts', 'nivel.spec.ts', 'guizos.spec.ts', 'conquistas.spec.ts', 'colecao.spec.ts', 'loja.spec.ts', 'correio.spec.ts', 'painel.spec.ts', 'convite.spec.ts', 'amigos.spec.ts', 'amigos-convite.spec.ts'],
+      testMatch: ['abertura.spec.ts', 'online.spec.ts', 'training.spec.ts', 'replay.spec.ts', 'sound.spec.ts', 'tutorial.spec.ts', 'drag.spec.ts', 'layout.spec.ts', 'scenes.spec.ts', 'fluidez.spec.ts', 'moment.spec.ts', 'resurrection.spec.ts', 'extra-draw.spec.ts', 'mausoleum.spec.ts', 'slot.spec.ts', 'power.spec.ts', 'looks.spec.ts', 'menu-verde.spec.ts', 'blocked.spec.ts', 'skill-tip.spec.ts', 'effects.spec.ts', 'busca.spec.ts', 'peleja.spec.ts', 'conta.spec.ts', 'nivel.spec.ts', 'guizos.spec.ts', 'conquistas.spec.ts', 'colecao.spec.ts', 'loja.spec.ts', 'correio.spec.ts', 'painel.spec.ts', 'convite.spec.ts', 'amigos.spec.ts', 'amigos-convite.spec.ts', 'tela-cheia.spec.ts'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
       name: 'mobile',
-      testMatch: ['mobile.spec.ts', 'drag.spec.ts'],
+      testMatch: ['mobile.spec.ts', 'drag.spec.ts', 'tela-cheia.spec.ts'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
   ],

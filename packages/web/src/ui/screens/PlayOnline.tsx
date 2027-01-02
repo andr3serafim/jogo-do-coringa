@@ -23,6 +23,7 @@ import { saysBlocked } from '../../model/nickname-claim.ts';
 import { requestSearch } from '../../model/queue-intent.ts';
 import { loadTutorialState, neverPlayed, type KeyValueStore } from '../../model/storage.ts';
 import { useAccount, useKeep } from '../account-context.ts';
+import { useBeforeMatch } from '../fullscreen/fullscreen-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { BlockedPanel } from '../menu/BlockedNotice.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
@@ -75,9 +76,16 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
   const keep = useKeep(store);
   const { controller } = useAccount();
   const { progress } = useProgress();
+  const before = useBeforeMatch();
 
-  async function search(event: FormEvent) {
+  function submitSearch(event: FormEvent) {
     event.preventDefault();
+    // Sem apelido não há partida a perguntar: o campo diz o que falta.
+    if (normalizeNickname(nickname.value) === null) void search();
+    else before(() => void search());
+  }
+
+  async function search() {
     setBusy(true);
     const valid = await nickname.settle();
     setBusy(false);
@@ -187,7 +195,7 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
       </StampButton>
       <p className="menu-dica">{SEARCH_PLACE_NOTE}</p>
       {tutorialPending ? (
-        <a href="/tutorial" onClick={followLink('/tutorial')} className="menu-link">
+        <a href="/tutorial" onClick={followLink('/tutorial', before)} className="menu-link">
           {FIRST_TIME_LABEL}
         </a>
       ) : null}
@@ -215,7 +223,6 @@ export function PlayOnline({ api, store }: PlayOnlineProps) {
     event.preventDefault();
     void create();
   };
-  const submitSearch = (event: FormEvent) => void search(event);
   return (
     <MenuScreen>
       {top}

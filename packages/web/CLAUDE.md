@@ -188,6 +188,16 @@
 - Sorteio da iniciativa (toda partida online e de treino, revanche inclusive; fora do tutorial e do replay; `drawing` no código, `sorteio` no CSS e no som): só mostra o que o `createGame` sorteou, sobre a mesa travada. A duração é `INITIATIVE_DRAW_MS`, no protocolo, que o servidor e a `LocalRoom` somam à folga da largada; instantes, voltas e freada em `model/initiative-draw.ts`, nunca no CSS. A ponta para sempre no lado de quem ganhou, e o giro sai do código da sala e do número da partida, igual nos dois lados. Sem o pedaço ou com a aba escondida, a mesa abre direto, com a espada no retrato. A marca `coringa:abertura` também o desliga; só o `peleja.spec.ts` o vê.
 - Animação só com `translate`/`scale`/`opacity` na cura; sem `filter` nem sombra com desfoque.
 
+## Tela cheia (`src/ui/fullscreen/`)
+
+- Todo toque que **começa uma partida** passa por `useBeforeMatch`: `before(() => começar())`. A pergunta é uma só, no `App` (`FullscreenGate`), e
+  a mesa, a abertura com os decks, a roleta e o relógio só existem depois da resposta. Caminho novo de partida entra por ali, com um caso no
+  `fullscreen.test.tsx`. Chame `before` no próprio toque, antes de qualquer `await`: depois dele o navegador recusa a tela cheia de quem marcou Sempre.
+- Uma pergunta por partida, e nunca onde há relógio: o "Jogar" do oponente encontrado, a revanche e o replay não perguntam.
+- A escolha (`coringa:tela-cheia`) fica no navegador, nunca na conta. Sair da tela cheia não a muda.
+- Sem `document.fullscreenEnabled` (iPhone, e o jsdom dos testes) nada disto existe. No E2E a marca `never` dispensa a pergunta; só o
+  `tela-cheia.spec.ts` a vê.
+
 ## Sons fora da partida
 
 - Um ouvinte só (`ui/ui-sounds.ts`) toca o clique, a entrada, a volta, a escolha e a chave, pelo tipo do elemento: tela nova já soa sem chamar nada.

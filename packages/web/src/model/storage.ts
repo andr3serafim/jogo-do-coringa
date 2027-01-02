@@ -306,6 +306,27 @@ export function saveTutorialState(store: KeyValueStore, state: TutorialState): v
   writeValue(store, TUTORIAL_KEY, state);
 }
 
+// --- Tela cheia ---
+
+/** O que fazer com a tela cheia ao começar uma partida. */
+export type FullscreenChoice = 'ask' | 'always' | 'never';
+
+const FULLSCREEN_KEY = 'coringa:tela-cheia';
+
+/** Mora no navegador, e nunca na conta: o PC e o celular podem querer coisas diferentes. */
+export function loadFullscreen(store: KeyValueStore): FullscreenChoice {
+  try {
+    const value = store.get(FULLSCREEN_KEY);
+    return value === 'always' || value === 'never' ? value : 'ask';
+  } catch {
+    return 'ask';
+  }
+}
+
+export function saveFullscreen(store: KeyValueStore, choice: FullscreenChoice): void {
+  writeValue(store, FULLSCREEN_KEY, choice);
+}
+
 // --- A abertura do jogo ---
 
 const INTRO_KEY = 'coringa:abertura';

@@ -32,6 +32,7 @@ import { introSkipped, loadLevel, loadPrefs, type KeyValueStore } from '../../mo
 import { useKeep } from '../account-context.ts';
 import { requestLook } from '../cards/LooksProvider.tsx';
 import { loadDraw } from '../draw/draw-loader.ts';
+import { useBeforeMatch } from '../fullscreen/fullscreen-context.ts';
 import { HpChoice } from '../HpChoice.tsx';
 import { Button, Screen, Title } from '../parts.tsx';
 import { PlayTable } from '../table/PlayTable.tsx';
@@ -171,6 +172,7 @@ const LEVEL_MOOD: Record<TrainingLevel, ResultMood> = { facil: 'feliz', medio: '
  */
 function LevelChoice({ levels, initial, initialHp, onChoose }: LevelChoiceProps) {
   const [hp, setHp] = useState(initialHp);
+  const before = useBeforeMatch();
   return (
     <Screen>
       <Title>{TRAINING_CHOICE_TITLE}</Title>
@@ -183,7 +185,7 @@ function LevelChoice({ levels, initial, initialHp, onChoose }: LevelChoiceProps)
             type="button"
             // O nome do botão é o texto visível inteiro, nível e linha (WCAG 2.5.3: o axe barra um nome que não o contenha).
             autoFocus={level === initial}
-            onClick={() => onChoose(level, hp)}
+            onClick={() => before(() => onChoose(level, hp))}
             data-nivel={level}
             className="carimbo carimbo-grande carimbo-papel menu-carimbo menu-nivel"
           >

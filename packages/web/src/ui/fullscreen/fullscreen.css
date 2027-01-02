@@ -1,0 +1,43 @@
+/* A caixa "Lembrar minha escolha" do pop-up da tela cheia: a do navegador, com a tinta e a sombra dos carimbos. */
+.tela-cheia-lembrar {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 2px 0;
+  cursor: pointer;
+}
+
+.tela-cheia-lembrar input {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  appearance: none;
+  border: 3px solid var(--color-tinta);
+  background: var(--color-papel);
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--color-tinta) 60%, transparent);
+  cursor: inherit;
+}
+
+.tela-cheia-lembrar input:checked::after {
+  content: '';
+  width: 12px;
+  height: 6px;
+  border: solid var(--color-tinta);
+  border-width: 0 0 4px 4px;
+  rotate: -45deg;
+  translate: 0 -2px;
+}
+
+.tela-cheia-lembrar b,
+.tela-cheia-lembrar small {
+  display: block;
+}
+
+.tela-cheia-lembrar small {
+  font-size: 13px;
+  color: color-mix(in oklab, var(--color-papel) 88%, transparent);
+}

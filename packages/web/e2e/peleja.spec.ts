@@ -23,6 +23,8 @@ async function newPlayer(browser: Browser, prefs: { look: { deck: string; race: 
   const page = await context.newPage();
   await page.addInitScript((kept) => {
     localStorage.setItem('coringa:prefs', JSON.stringify(kept));
+    // A pergunta da tela cheia é do `tela-cheia.spec.ts`.
+    localStorage.setItem('coringa:tela-cheia', 'never');
     // Quando a cena entrou e saiu, no relógio da página.
     const marks = { in: 0, out: 0 };
     (window as unknown as { __peleja: typeof marks }).__peleja = marks;

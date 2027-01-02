@@ -19,6 +19,7 @@ import {
 import { loadPrefs, type KeyValueStore, type Prefs } from '../../model/storage.ts';
 import { useAccount, useKeep, useUnsaved } from '../account-context.ts';
 import { useSystemReducedMotion } from '../anim/useReducedMotion.ts';
+import { FullscreenPrefs } from '../fullscreen/FullscreenPrefs.tsx';
 import { LookChoice } from '../LookChoice.tsx';
 import { useMenuMotion } from '../menu/menu-theme.tsx';
 import { MenuScreen } from '../menu/MenuScreen.tsx';
@@ -78,6 +79,7 @@ export function Options({ store }: { store: KeyValueStore }) {
           </svg>
         }
       >
+        <FullscreenPrefs skin="menu" />
         <MenuSwitch
           label={SOUND_LABEL}
           checked={prefs.sound}
